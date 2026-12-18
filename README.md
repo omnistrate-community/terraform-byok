@@ -35,14 +35,15 @@ Terraform does not use long-lived credentials. The provisioner runs the module u
 
 | Path | Contents |
 | --- | --- |
-| `specs/k3s-cell-aws-public-ecr.yaml` | Plan for a service provider whose agent chart and image come from the public Omnistrate registry. |
-| `specs/k3s-cell-aws-private-ecr.yaml` | Plan for a service provider whose agent chart and image come from its private ECR registry, as with the signed BYOC on-prem installer. |
-| `terraform/aws-ec2-k3s-cell` | Terraform module that creates the VM, the security group, k3s, and the agent. `cloud-init.tf` holds the VM's cloud-init document. Both plans use it. |
+| `specs/k3s-cell-aws.yaml` | The plan, with the `cellInfra` and `postgresChart` resources. |
+| `terraform/aws-ec2-k3s-cell` | Terraform module that creates the VM, the security group, k3s, and the agent. `cloud-init.tf` holds the VM's cloud-init document. |
 | `customer-setup/aws/cell-terraform-role.yaml` | CloudFormation template that the customer deploys. It creates the IAM role that the module assumes. |
 
-## Choose a plan
+## Agent registry
 
-The two plans differ only in the `agent_registry_*` variables. The private plan passes the registry host, user name, password, Docker configuration, and pull secret name from `$sys.deploymentCell.customerDeploymentCell.agent.registry`. Cloud-init then logs Helm in to the registry and creates the image pull secret before it installs the agent. Those system parameters resolve only for a service provider whose agent comes from a private registry. Use the public plan otherwise.
+The plan passes the registry host, user name, password, Docker configuration, and pull secret name from `$sys.deploymentCell.customerDeploymentCell.agent.registry` to the module. Cloud-init logs Helm in to the service provider's private registry and creates the image pull secret before it installs the agent.
+
+The five `agent_registry_*` lines are required in any plan that installs the agent. Without them, the agent install fails.
 
 ## Build the plan
 
@@ -51,7 +52,7 @@ Replace `<CONTROL_PLANE_AWS_ACCOUNT_ID>` in `deployment.byoaDeployment` of the s
 Run `omctl build` from the repository root, because `artifactsLocalPath` is relative to the directory where omctl runs:
 
 ```bash
-omctl build -f specs/k3s-cell-aws-public-ecr.yaml --product-name "K3s Cell on AWS EC2" --release-as-preferred
+omctl build -f specs/k3s-cell-aws.yaml --product-name "K3s Cell on AWS EC2" --release-as-preferred
 ```
 
 To build from Git instead, replace `artifactsLocalPath` with a `gitConfiguration` block that points at this repository and set `terraformPath` to `/terraform/aws-ec2-k3s-cell`.
@@ -112,7 +113,7 @@ To provision different infrastructure, replace the module and keep its contract 
 | `agent_chart_repository`, `agent_chart_version` | `$sys.deploymentCell.customerDeploymentCell.agent.chart.*` |
 | `agent_namespace`, `agent_release_name` | `$sys.deploymentCell.customerDeploymentCell.agent.*` |
 | `agent_helm_values_base64` | `$sys.deploymentCell.customerDeploymentCell.agent.helmValuesBase64` |
-| `agent_registry_*` | `$sys.deploymentCell.customerDeploymentCell.agent.registry.*`, private registry plan only |
+| `agent_registry_*` | `$sys.deploymentCell.customerDeploymentCell.agent.registry.*` |
 
 The module must create a Kubernetes cluster with outbound access to the Omnistrate control plane and install the agent chart with the decoded Helm values. The values contain the agent's client key, so treat them as a secret. The cell moves to `RUNNING` when the agent connects. Resources that depend on `cellInfra` wait for that, then deploy onto the new cluster.
 
@@ -126,9 +127,7 @@ Deleting a deployment uninstalls PostgreSQL first. Then `cellInfra` runs `terraf
 
 ## Verification
 
-The private registry plan, with this module and role template, ran end to end against an Omnistrate control plane on 2026-11-09. The run created the cloud account, the role stack, and the deployment, connected to PostgreSQL, and deleted the deployment and the cloud account.
-
-The public registry plan has not run end to end. It renders the same cloud-init without the registry login.
+The plan, with this module and role template, ran end to end with a private agent registry against an Omnistrate control plane on 2026-11-09. The run created the cloud account, the role stack, and the deployment, connected to PostgreSQL, and deleted the deployment and the cloud account.
 
 ## License
 

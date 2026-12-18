@@ -1,7 +1,7 @@
 # Creates a single-node k3s cluster on an EC2 VM and installs the Omnistrate
 # dataplane agent on it, so that the VM becomes the BYOC on-prem cell of the
 # deployment. Omnistrate runs this module from the cellInfra resource of the
-# plans in ../../specs.
+# plan in ../../specs.
 terraform {
   required_version = ">= 1.6.0"
 
