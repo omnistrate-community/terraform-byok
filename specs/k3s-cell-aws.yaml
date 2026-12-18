@@ -10,9 +10,11 @@
 # Build the plan from the repository root, because artifactsLocalPath is
 # relative to the directory where omctl runs.
 #
-# This plan is for a service provider whose dataplane agent chart and image
-# come from the public Omnistrate registry. A service provider whose agent
-# comes from a private registry uses k3s-cell-aws-private-ecr.yaml.
+# cellInfra passes the agent registry values from
+# $sys.deploymentCell.customerDeploymentCell.agent.registry to the module.
+# Cloud-init logs Helm in to the service provider's private registry and creates
+# the image pull secret before it installs the agent. The five agent_registry_*
+# lines are required: without them, the agent install fails.
 name: K3s Cell on AWS EC2
 deployment:
   byoaDeployment:
@@ -242,6 +244,11 @@ services:
             agent_namespace          = "{{ $sys.deploymentCell.customerDeploymentCell.agent.namespace }}"
             agent_release_name       = "{{ $sys.deploymentCell.customerDeploymentCell.agent.releaseName }}"
             agent_helm_values_base64 = "{{ $sys.deploymentCell.customerDeploymentCell.agent.helmValuesBase64 }}"
+            agent_registry_host                      = "{{ $sys.deploymentCell.customerDeploymentCell.agent.registry.host }}"
+            agent_registry_username                  = "{{ $sys.deploymentCell.customerDeploymentCell.agent.registry.username }}"
+            agent_registry_password                  = "{{ $sys.deploymentCell.customerDeploymentCell.agent.registry.password }}"
+            agent_registry_docker_config_json_base64 = "{{ $sys.deploymentCell.customerDeploymentCell.agent.registry.dockerConfigJSONBase64 }}"
+            agent_registry_pull_secret_name          = "{{ $sys.deploymentCell.customerDeploymentCell.agent.registry.pullSecretName }}"
           requiredOutputs:
             - key: vm_id
               exported: true

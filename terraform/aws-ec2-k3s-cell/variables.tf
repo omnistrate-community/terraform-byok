@@ -78,7 +78,7 @@ variable "agent_helm_values_base64" {
 }
 
 variable "agent_registry_host" {
-  description = "Host of the service provider's private registry, from $sys.deploymentCell.customerDeploymentCell.agent.registry.host. Set the agent_registry_* variables only in a spec for a service provider whose agent chart and image come from its private registry. An empty value installs the chart without a registry login."
+  description = "Host of the service provider's private registry, from $sys.deploymentCell.customerDeploymentCell.agent.registry.host."
   type        = string
   default     = ""
 }
